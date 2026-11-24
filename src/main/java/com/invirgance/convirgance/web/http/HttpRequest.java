@@ -22,6 +22,7 @@ SOFTWARE.
 package com.invirgance.convirgance.web.http;
 
 import com.invirgance.convirgance.ConvirganceException;
+import com.invirgance.convirgance.json.JSONArray;
 import com.invirgance.convirgance.json.JSONObject;
 import com.invirgance.convirgance.web.service.Processable;
 import com.invirgance.convirgance.web.service.Routable;
@@ -33,6 +34,7 @@ import com.invirgance.convirgance.web.servlet.JavaEERedirectedResponse;
 import com.invirgance.convirgance.web.servlet.ServiceLoader;
 import java.io.File;
 import java.io.InputStream;
+import java.lang.reflect.InvocationTargetException;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.Locale;
@@ -117,7 +119,42 @@ public class HttpRequest
         return (String)execRequestMethod("getContextPath");
     }
     
-    // TODO: getCookies()
+    public JSONArray<JSONObject> getCookies()
+    {
+        var cookies = (Object[])execRequestMethod("getCookies");
+        var results = new JSONArray<JSONObject>();
+        
+        JSONObject result;
+        Class clazz;
+        String name;
+        
+        try
+        {
+            for(var cookie : cookies)
+            {
+                result = new JSONObject(true);
+                clazz = cookie.getClass();
+                name = (String)clazz.getMethod("getName").invoke(cookie);
+
+                result.put("name", name);
+                result.put("value", clazz.getMethod("getValue").invoke(cookie));
+                result.put("comment", clazz.getMethod("getComment").invoke(cookie));
+                result.put("domain", clazz.getMethod("getDomain").invoke(cookie));
+                result.put("max_age", clazz.getMethod("getMaxAge").invoke(cookie));
+                result.put("secure", clazz.getMethod("getSecure").invoke(cookie));
+                result.put("version", clazz.getMethod("getVersion").invoke(cookie));
+                result.put("http_only", clazz.getMethod("isHttpOnly").invoke(cookie));
+                
+                results.add(result);
+            }
+        }
+        catch(IllegalAccessException | InvocationTargetException | NoSuchMethodException | SecurityException e)
+        {
+            throw new ConvirganceException(e);
+        }
+        
+        return results;
+    }
     
     /**
      * Gets epoch for the provided date header.
@@ -161,12 +198,11 @@ public class HttpRequest
     /**
      * Returns the request headers with the name.
      * 
-     * @param name A header name.
-     * @return The value as an {@link Iterable}.
+     * @return The list of header names as an {@link Iterable}.
      */      
-    public Iterable<String> getHeaderNames(String name)
+    public Iterable<String> getHeaderNames()
     {
-        Enumeration<String> enumeration = (Enumeration<String>)execRequestMethod("getHeaderNames", name);
+        Enumeration<String> enumeration = (Enumeration<String>)execRequestMethod("getHeaderNames");
         
         return Collections.list(enumeration);
     }
