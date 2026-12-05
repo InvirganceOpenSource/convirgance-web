@@ -10,6 +10,9 @@ import javax.sql.DataSource;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.HashMap;
 import java.util.Properties;
 import javax.naming.*;
@@ -44,6 +47,7 @@ SOFTWARE.
  */
 public class ApplicationInitializer implements ServletContextListener
 {
+    private static final String OVERRIDE_PROPERTY = "convirgance.application.properties";
     private static HashMap<String,DataSource> jndiLookup = new HashMap<>();
     
     public static DataSource lookup(String path)
@@ -54,10 +58,23 @@ public class ApplicationInitializer implements ServletContextListener
     private Properties getProperties()
     {
         Properties props = new Properties();
+        String override = System.getProperty(OVERRIDE_PROPERTY);
+        Path path;
         
         try
         {
-            props.load(new ClasspathSource("/application.properties").getInputStream());
+            if(override != null && !override.trim().isEmpty())
+            {
+                path = Paths.get(override);
+                
+                if(!Files.isRegularFile(path)) throw new ConvirganceException("Properties file not found: " + path);
+                
+                props.load(Files.newInputStream(path));
+            }
+            else
+            {
+                props.load(new ClasspathSource("/application.properties").getInputStream());
+            }
         }
         catch(IOException e) { throw new ConvirganceException(e); }
         
@@ -141,7 +158,7 @@ public class ApplicationInitializer implements ServletContextListener
 
         if(props.containsKey("jdbc.init.sql.data"))
         {
-            System.out.println("Intializing database data from file [" + props.getProperty("jdbc.init.sql.schema") + "]...");
+            System.out.println("Intializing database data from file [" + props.getProperty("jdbc.init.sql.data") + "]...");
             
             new DBMS(source).update(new Query(new ClasspathSource(props.getProperty("jdbc.init.sql.data"))));
         }
