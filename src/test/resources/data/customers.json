@@ -1,0 +1,12 @@
+[
+    {
+        "id": 1,
+        "name": "Ada Lovelace",
+        "zipcode": "78701"
+    },
+    {
+        "id": 2,
+        "name": "Grace Hopper",
+        "zipcode": "10001"
+    }
+]
