@@ -297,7 +297,7 @@ public class HttpResponse
      */
     public void setLocale(Locale locale)
     {
-        execResponseMethod("setLocale");
+        execResponseMethod("setLocale", locale);
     }
     
     /**
