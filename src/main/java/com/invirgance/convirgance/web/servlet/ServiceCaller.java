@@ -62,16 +62,21 @@ public class ServiceCaller
         Object oldRequest = ServiceState.get("request");
         Iterable<JSONObject> results;
         
-        while(service instanceof Routable) service = ((Routable)service).getDestinationService(wrapper);
+        try
+        {
+            while(service instanceof Routable) service = ((Routable)service).getDestinationService(wrapper);
 
-        if(service == null) throw new IllegalArgumentException(path + " is not found.");
-        if(!(service instanceof Processable)) throw new IllegalArgumentException(path + " does not implement Processable and thus cannot return data.");
-        
-        ServiceState.set("request", new HttpRequest(wrapper));
-        
-        results = ((Processable)service).process(wrapper);
-        
-        ServiceState.set("request", oldRequest);
+            if(service == null) throw new IllegalArgumentException(path + " is not found.");
+            if(!(service instanceof Processable)) throw new IllegalArgumentException(path + " does not implement Processable and thus cannot return data.");
+
+            ServiceState.set("request", new HttpRequest(wrapper));
+
+            results = ((Processable)service).process(wrapper);
+        }
+        finally
+        {
+            ServiceState.set("request", oldRequest);
+        }
         
         return results;
     }
