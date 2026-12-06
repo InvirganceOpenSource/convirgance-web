@@ -189,8 +189,7 @@ public class ServiceCallerTest
         // Per the servlet contract, getParameterValues returns only the
         // values of the named parameter — not every value in the map. This
         // test fails against the current implementation, which ignores its
-        // name argument and returns all parameter values (see test-case-plan
-        // findings).
+        // name argument and returns all parameter values 
         assertArrayEquals(new String[]{ "Ada" }, wrapper.getParameterValues("scalar"));
         assertArrayEquals(new String[]{ "a", "b", "c" }, wrapper.getParameterValues("json"));
         assertArrayEquals(new String[]{ "x", "y" }, wrapper.getParameterValues("list"));
