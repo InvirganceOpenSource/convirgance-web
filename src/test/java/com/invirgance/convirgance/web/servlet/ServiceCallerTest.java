@@ -23,6 +23,7 @@
  */
 package com.invirgance.convirgance.web.servlet;
 
+import com.invirgance.convirgance.json.JSONArray;
 import com.invirgance.convirgance.json.JSONObject;
 import com.invirgance.convirgance.test.servlet.TestHttpServletRequest;
 import com.invirgance.convirgance.test.servlet.TestServletContext;
@@ -169,5 +170,31 @@ public class ServiceCallerTest
 
         // contextPath of the underlying request + the normalized path.
         assertEquals("/app/customers", wrapper.getRequestURI());
+    }
+
+    @Test
+    public void testParameterizedHttpRequestGetParameterValues()
+    {
+        var request = new TestHttpServletRequest();
+
+        var parameters = new JSONObject();
+
+        parameters.put("scalar", "Ada");
+        parameters.put("json", new JSONArray<>(List.of("a", "b", "c"))); // This is teh correct way to store multiple parameters
+        parameters.put("list", new ArrayList<>(List.of("x", "y")));
+        parameters.put("array", new String[]{ "first", "second" });
+
+        var wrapper = new ServiceCaller.ParameterizedHttpRequest(request, "customers", parameters);
+
+        // Per the servlet contract, getParameterValues returns only the
+        // values of the named parameter — not every value in the map. This
+        // test fails against the current implementation, which ignores its
+        // name argument and returns all parameter values (see test-case-plan
+        // findings).
+        assertArrayEquals(new String[]{ "Ada" }, wrapper.getParameterValues("scalar"));
+        assertArrayEquals(new String[]{ "a", "b", "c" }, wrapper.getParameterValues("json"));
+        assertArrayEquals(new String[]{ "x", "y" }, wrapper.getParameterValues("list"));
+        assertArrayEquals(new String[]{ "first", "second" }, wrapper.getParameterValues("array"));
+        assertNull(wrapper.getParameterValues("missing"));
     }
 }

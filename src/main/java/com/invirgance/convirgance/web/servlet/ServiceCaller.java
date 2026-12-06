@@ -31,6 +31,7 @@ import com.invirgance.convirgance.web.service.Processable;
 import com.invirgance.convirgance.web.service.Routable;
 import com.invirgance.convirgance.web.service.Service;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -129,7 +130,14 @@ public class ServiceCaller
         @Override
         public String[] getParameterValues(String name)
         {
-            JSONArray<String> array = new JSONArray<>(this.parameters.values());
+            JSONArray<String> array = new JSONArray<String>();
+            Object value = this.parameters.get(name);
+
+            if(value == null) return null;
+
+            if(value instanceof String) array.add((String)value);
+            else if(value instanceof String[]) array.addAll(Arrays.asList((String[])value));
+            else array.addAll(((List<String>)value));
             
             return array.toArray(String[]::new);
         }
