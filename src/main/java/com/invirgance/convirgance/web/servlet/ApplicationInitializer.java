@@ -81,6 +81,17 @@ public class ApplicationInitializer implements ServletContextListener
         return props;
     }
     
+    private void setSystemProperties(Properties props)
+    {
+        for(var key : props.stringPropertyNames())
+        {
+            if(key.startsWith("jdbc.")) continue; // Do not record JDBC parameters
+            if(System.getProperty(key) != null) continue; // Skip if the property is already set
+            
+            System.setProperty(key, props.getProperty(key));
+        }
+    }
+    
     private DataSource getDataSource(Properties props, String name)
     {
         String url = props.getProperty("jdbc.database." + name + ".url");
@@ -142,7 +153,12 @@ public class ApplicationInitializer implements ServletContextListener
         Properties props = getProperties();
         DataSource source = getDataSource(props);
         
+        String key;
+        String name;
+        
         System.out.println("Intializing Convirgance Web Services Application...");
+        
+        setSystemProperties(props);
         
         if(props.containsKey("jdbc.database.jndi")) 
         {
@@ -165,8 +181,7 @@ public class ApplicationInitializer implements ServletContextListener
         
         for(var prop : props.keySet())
         {
-            var key = prop.toString();
-            var name = "";
+            key = prop.toString();
             
             if(key.equals("jdbc.database.jndi")) continue;
             if(!key.startsWith("jdbc.database.")) continue;
