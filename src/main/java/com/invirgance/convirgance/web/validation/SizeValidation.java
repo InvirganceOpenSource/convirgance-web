@@ -85,9 +85,9 @@ public class SizeValidation implements Validation
     @Override
     public void validate(JSONObject record) throws ValidationException
     {
-        String value = record.getString(key).trim();
+        String value = record.getString(key, "").trim();
         
-        if(value == null) return;
+        if(value.isBlank()) return;
         if(min > 0 && value.length() < min) throw new ValidationException(value.length() + " is too few characters for " + key + " which requires a minimum of " + min + " characters. Record:\n" + record);
         if(max > 0 && value.length() > max) throw new ValidationException(value.length() + " is too many characters for " + key + " which requires a maximum of " + max + " characters. Record:\n" + record);
     }
