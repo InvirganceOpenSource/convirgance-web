@@ -57,6 +57,7 @@ public class HypermediaService implements Service
     private List<Parameter> parameters;
     private List<HypermediaVerb> verbs;
     private String page;
+    private String defaultVerb;
     
     private Map<String,HypermediaVerb> lookup;
 
@@ -126,6 +127,40 @@ public class HypermediaService implements Service
         this.lookup = new HashMap<>();
         
         for(var verb : verbs) lookup.put(verb.getName(), verb);
+        
+        checkDefaultVerb();
+    }
+
+    /**
+     * If this service receives a POST and no verb is matched, this verb will
+     * be used instead. Not set by default.
+     * 
+     * @return the name of the default verb if set, null otherwise
+     */
+    public String getDefaultVerb()
+    {
+        return defaultVerb;
+    }
+
+    /**
+     * Set the default verb to invoke if this service receives a POST and no verb
+     * matches.
+     * 
+     * @param defaultVerb the name of the default verb or null to disable
+     */
+    public void setDefaultVerb(String defaultVerb)
+    {
+        this.defaultVerb = defaultVerb;
+        
+        checkDefaultVerb();
+    }
+    
+    private void checkDefaultVerb()
+    {
+        if(lookup != null && defaultVerb != null && !lookup.containsKey(defaultVerb))
+        {
+            throw new ConvirganceException("Cannot set " + defaultVerb + " as default verb. Verb not found.");
+        }
     }
     
     private String constructPath(String path, JSONObject parameters)
@@ -186,6 +221,7 @@ public class HypermediaService implements Service
         
         if(!method.equals("GET"))
         {
+            if(!lookup.containsKey(verb) && defaultVerb != null) verb = defaultVerb;
             if(!lookup.containsKey(verb)) throw new ConvirganceException("No service handler for verb /" + verb + " on path " + path);
             
             for(String name : request.getParameterNames()) data.put(name, request.getParameter(name));
