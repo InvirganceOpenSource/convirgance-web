@@ -35,6 +35,7 @@ import com.invirgance.convirgance.web.servlet.ServiceLoader;
 import java.io.File;
 import java.io.InputStream;
 import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.Locale;
@@ -76,6 +77,8 @@ public class HttpRequest
                 if(!method.getName().equals(methodName)) continue;
                 if(method.getParameterCount() != parameters.length) continue;
 
+                method.setAccessible(true);
+                
                 return method.invoke(obj, parameters);
             }
             
@@ -87,10 +90,15 @@ public class HttpRequest
     private Object execMethod(Object obj, String methodName, Class[] types, Object... parameters)
     {
         Class clazz = obj.getClass();
+        Method method;
 
         try
         {
-            return clazz.getMethod(methodName, types).invoke(obj, parameters);
+            method = clazz.getMethod(methodName, types);
+            
+            method.setAccessible(true);
+            
+            return method.invoke(obj, parameters);
         }
         catch(Exception e) { throw new ConvirganceException(e); }
     }
@@ -99,12 +107,17 @@ public class HttpRequest
     {
         Class clazz = request.getClass();
         Class[] types = new Class[parameters.length];
+        Method method;
         
         for(int i=0; i<parameters.length; i++) types[i] = parameters[i].getClass();
         
         try
         {
-            return clazz.getMethod(methodName, types).invoke(request, parameters);
+            method = clazz.getMethod(methodName, types);
+                    
+            method.setAccessible(true);
+            
+            return method.invoke(request, parameters);
         }
         catch(Exception e) { throw new ConvirganceException(e); }
     }
@@ -325,6 +338,16 @@ public class HttpRequest
     
     // TODO: getAttribute(String name)
     // TODO: getAttributeNames()
+    
+    public Object getAttribute(String name)
+    {
+        return execRequestMethod("getAttribute", name);
+    }
+    
+    public Object setAttribute(String name, Object value)
+    {
+        return execRequestMethod("setAttribute", name, value);
+    }
     
     /**
      * Returns the character encoding provided in the request.
