@@ -5,6 +5,8 @@ import com.invirgance.convirgance.ConvirganceException;
 import com.invirgance.convirgance.dbms.DBMS;
 import com.invirgance.convirgance.dbms.Query;
 import com.invirgance.convirgance.jdbc.datasource.DriverDataSource;
+import com.invirgance.convirgance.jdbc.pool.ConnectionPool;
+import com.invirgance.convirgance.jndi.util.RegisterDirectory;
 import com.invirgance.convirgance.source.ClasspathSource;
 import javax.sql.DataSource;
 import jakarta.servlet.ServletContextEvent;
@@ -13,6 +15,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.sql.SQLException;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Properties;
 import javax.naming.*;
@@ -92,11 +96,46 @@ public class ApplicationInitializer implements ServletContextListener
         }
     }
     
+    private int parseInt(Properties props, String key, int defaultValue)
+    {
+        String value = props.getProperty(key);
+        
+        if(value == null || value.isBlank()) return defaultValue;
+        
+        try
+        {
+            return Integer.parseInt(value);
+        }
+        catch(Throwable t)
+        {
+            System.err.println("INIT ERROR: Failed to parse value [" + value + "] for " + key + " as integer");
+            
+            return defaultValue;
+        }
+    }
+    
+    private String getWithDefault(Properties props, String key, String defaultValue)
+    {
+        String value = props.getProperty(key);
+        
+        if(value == null || value.isBlank()) return defaultValue;
+        
+        return defaultValue;
+    }
+    
     private DataSource getDataSource(Properties props, String name)
     {
         String url = props.getProperty("jdbc.database." + name + ".url");
         String username = props.getProperty("jdbc.database." + name + ".username", "");
         String password = props.getProperty("jdbc.database." + name + ".password", "");
+        
+        boolean pool = Boolean.parseBoolean(props.getProperty("jdbc.database." + name + ".pool"));
+        int minimum = parseInt(props, "jdbc.database." + name + ".pool.minimum", 0);
+        int maximum = parseInt(props, "jdbc.database." + name + ".pool,maximum", 10);
+        int timeout = parseInt(props, "jdbc.database.pool." + name + ".timeout", 30000);
+        
+        boolean leak = Boolean.parseBoolean(props.getProperty("jdbc.database." + name + ".pool.leak"));
+        int leakTimeout = parseInt(props, "jdbc.database.pool.leak.timeout", 5000);
         
         try
         {
@@ -107,7 +146,7 @@ public class ApplicationInitializer implements ServletContextListener
             throw new ConvirganceException("You must add convirgance-jdbc as a dependency to this project if you wish to use application.properties", e);
         }
         
-        return getDataSource(url, username, password);
+        return getDataSource(url, username, password, pool, minimum, maximum, timeout, leak, leakTimeout);
     }
     
     private DataSource getDataSource(Properties props)
@@ -116,6 +155,14 @@ public class ApplicationInitializer implements ServletContextListener
         String username = props.getProperty("jdbc.database.username", "");
         String password = props.getProperty("jdbc.database.password", "");
         
+        boolean pool = Boolean.parseBoolean(props.getProperty("jdbc.database.pool"));
+        int minimum = parseInt(props, "jdbc.database.pool.minimum", 0);
+        int maximum = parseInt(props, "jdbc.database.pool.maximum", 10);
+        int timeout = parseInt(props, "jdbc.database.pool.timeout", 30000);
+        
+        boolean leak = Boolean.parseBoolean(props.getProperty("jdbc.database.pool.leak"));
+        int leakTimeout = parseInt(props, "jdbc.database.pool.leak.timeout", 5000);
+        
         try
         {
             Class.forName("com.invirgance.convirgance.jdbc.datasource.DriverDataSource");
@@ -125,26 +172,62 @@ public class ApplicationInitializer implements ServletContextListener
             throw new ConvirganceException("You must add convirgance-jdbc as a dependency to this project if you wish to use application.properties", e);
         }
         
-        return getDataSource(url, username, password);
+        return getDataSource(url, username, password, pool, minimum, maximum, timeout, leak, leakTimeout);
     }
 
-    private DataSource getDataSource(String url, String username, String password)
+    private DataSource getDataSource(String url, String username, String password, boolean pool, int minimum, int maximum, int timeout, boolean leak, int leakTimeout)
     {
-        return DriverDataSource.getDataSource(url, username, password);
+        var source = DriverDataSource.getDataSource(url, username, password);
+        
+        if(pool)
+        {
+            try
+            {
+                return ConnectionPool
+                        .builder(source)
+                        .minimum(minimum)
+                        .maximum(maximum)
+                        .connectionTimeout(Duration.ofMillis(timeout))
+                        .leakDetection(leak)
+                        .leakDetectionTimeout(Duration.ofMillis(leakTimeout))
+                        .reclaimOnLeak(leak)
+                        .build();
+            }
+            catch(SQLException e)
+            {
+                throw new ConvirganceException(e);
+            }
+        }
+        
+        return source;
     }
     
     private void registerDataSource(DataSource source, String path)
     {
+        jndiLookup.put(path, source);
+
         try
-        {
-            jndiLookup.put(path, source);
-            
+        {   
             new InitialContext().rebind(path, source);
         }
         catch(NamingException naming) 
         {
-            System.out.println("Unable to bind to " + path + ". JNDI lookup will not be available...");
+            try
+            {
+                Class.forName("com.invirgance.convirgance.jndi.util.RegisterDirectory");
+                
+                registerDataSourceInitDirectory(source, path);
+            }
+            catch(Exception e)
+            {
+                System.out.println("Unable to bind to " + path + ". JNDI lookup will not be available...");
+            }
         }
+    }
+    
+    private void registerDataSourceInitDirectory(DataSource source, String path) throws NamingException
+    {
+        RegisterDirectory.register(path, source);
     }
     
     @Override
