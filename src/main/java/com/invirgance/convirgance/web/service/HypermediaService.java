@@ -226,7 +226,7 @@ public class HypermediaService implements Service
             
             for(String name : request.getParameterNames()) data.put(name, request.getParameter(name));
 
-            results = request.call(constructPath(lookup.get(verb).getService(), parameters), lookup.get(verb).getMethod(), data, response);
+            results = request.call(constructPath(lookup.get(verb).getService(), parameters), lookup.get(verb).getMethod(), data);
             path = path.substring(0, path.length() - verb.length() - 1);
             
             if(lookup.get(verb).getRedirect() != null) 
