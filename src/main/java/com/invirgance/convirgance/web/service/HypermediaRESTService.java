@@ -28,6 +28,7 @@ import com.invirgance.convirgance.json.JSONObject;
 import com.invirgance.convirgance.web.http.HttpRequest;
 import com.invirgance.convirgance.web.http.HttpResponse;
 import com.invirgance.convirgance.web.parameter.Parameter;
+import com.invirgance.convirgance.wiring.annotation.Wiring;
 import java.util.Iterator;
 import java.util.List;
 
@@ -35,6 +36,7 @@ import java.util.List;
  *
  * @author jbanes
  */
+@Wiring
 public class HypermediaRESTService implements Service
 {
     private List<Parameter> parameters;
