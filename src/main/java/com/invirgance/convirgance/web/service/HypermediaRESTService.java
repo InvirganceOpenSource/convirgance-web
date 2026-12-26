@@ -33,6 +33,33 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
+ * A hypermedia service that selects its {@link HypermediaVerb} configuration
+ * by HTTP method rather than by a verb in the URL path. Each of GET, POST, PUT,
+ * and DELETE can be configured with its own page, backing service, HTTP method
+ * override, and redirect path.<br>
+ * <br>
+ * When a request is received, the service selects the verb matching the
+ * request's HTTP method (case-insensitive). Any {@link Parameter}s configured
+ * on this service are evaluated against the request and collected into a
+ * single parameter map. If the verb specifies a {@link HypermediaVerb#getService()
+ * service} path, placeholder values such as <code>{id}</code> are replaced from
+ * the collected parameters and the service is called using the request's
+ * parameters as input data and the verb's {@link HypermediaVerb#getMethod()
+ * method}. The first record returned by the service, if any, is merged into
+ * the collected parameters.<br>
+ * <br>
+ * After the optional service call, a configured {@link HypermediaVerb#getRedirect()
+ * redirect} takes precedence: its placeholders are replaced from the collected
+ * parameters, the request's context path is prepended, the original query
+ * string is appended when present, and a 303 See Other response is sent with
+ * the resulting <code>Location</code> header. Otherwise, if a {@link
+ * HypermediaVerb#getPage() page} is configured, processing is forwarded to that
+ * page with the collected parameters exposed as request parameters.<br>
+ * <br>
+ * A request using a method not configured on this service results in a 404 Not
+ * Found response. A configured verb that has neither a page nor a redirect
+ * results in a 503 Service Unavailable response after its service, if any, has
+ * been called.
  * 
  * @author jbanes
  */
@@ -45,51 +72,112 @@ public class HypermediaRESTService implements Service
     private HypermediaVerb put;
     private HypermediaVerb delete;
     
+    /**
+     * Creates a new HypermediaRESTService with no verbs or parameters
+     * configured.
+     */
+    public HypermediaRESTService()
+    {
+    }
+    
+    /**
+     * Gets the list of parameters extracted from each request.
+     *
+     * @return the configured parameters, or null if none have been set
+     */
     public List<Parameter> getParameters()
     {
         return parameters;
     }
 
+    /**
+     * Sets the list of parameters to extract from each request. The extracted
+     * values are used for path placeholder substitution, for the parameters
+     * passed to forwarded pages, and are merged with any record returned by a
+     * backing service.
+     *
+     * @param parameters the parameters to extract from requests
+     */
     public void setParameters(List<Parameter> parameters)
     {
         this.parameters = parameters;
     }
     
+    /**
+     * Gets the verb configuration used to handle GET requests.
+     *
+     * @return the GET verb configuration, or null if GET is not configured
+     */
     public HypermediaVerb getGET()
     {
         return get;
     }
 
+    /**
+     * Sets the verb configuration used to handle GET requests.
+     *
+     * @param get the verb configuration for GET requests
+     */
     public void setGET(HypermediaVerb get)
     {
         this.get = get;
     }
 
+    /**
+     * Gets the verb configuration used to handle POST requests.
+     *
+     * @return the POST verb configuration, or null if POST is not configured
+     */
     public HypermediaVerb getPOST()
     {
         return post;
     }
 
+    /**
+     * Sets the verb configuration used to handle POST requests.
+     *
+     * @param post the verb configuration for POST requests
+     */
     public void setPOST(HypermediaVerb post)
     {
         this.post = post;
     }
 
+    /**
+     * Gets the verb configuration used to handle PUT requests.
+     *
+     * @return the PUT verb configuration, or null if PUT is not configured
+     */
     public HypermediaVerb getPUT()
     {
         return put;
     }
 
+    /**
+     * Sets the verb configuration used to handle PUT requests.
+     *
+     * @param put the verb configuration for PUT requests
+     */
     public void setPUT(HypermediaVerb put)
     {
         this.put = put;
     }
 
+    /**
+     * Gets the verb configuration used to handle DELETE requests.
+     *
+     * @return the DELETE verb configuration, or null if DELETE is not configured
+     */
     public HypermediaVerb getDELETE()
     {
         return delete;
     }
 
+    /**
+     * Sets the verb configuration used to handle DELETE requests.
+     *
+     * @param delete the verb configuration for DELETE requests
+     */
     public void setDELETE(HypermediaVerb delete)
     {
         this.delete = delete;
@@ -209,6 +297,20 @@ public class HypermediaRESTService implements Service
         else response.sendError(503, "Service is not configured with a page or redirect for " + request.getMethod().toUpperCase() + " request");
     }
     
+    /**
+     * Handles a request using the {@link HypermediaVerb} configured for the
+     * request's HTTP method. The method is matched without regard to case
+     * against GET, POST, PUT, and DELETE.<br>
+     * <br>
+     * If no verb is configured for the method, a 404 Not Found error is sent.
+     * Otherwise the verb's service is called (when configured), its first
+     * returned record is merged into the collected parameters, and the verb's
+     * redirect or page is used to produce the response. If the verb defines
+     * neither a redirect nor a page, a 503 error is sent.
+     *
+     * @param request the HTTP request to process
+     * @param response the HTTP response to populate
+     */
     @Override
     public void execute(HttpRequest request, HttpResponse response)
     {
