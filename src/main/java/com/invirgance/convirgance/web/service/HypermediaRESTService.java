@@ -33,7 +33,7 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
- *
+ * 
  * @author jbanes
  */
 @Wiring
@@ -151,6 +151,8 @@ public class HypermediaRESTService implements Service
     {
         var parameters = new JSONObject();
         
+        if(this.parameters == null) return parameters;
+        
         for(var parameter : this.parameters)
         {
             parameters.put(parameter.getName(), parameter.getValue(request));
@@ -159,56 +161,60 @@ public class HypermediaRESTService implements Service
         return parameters;
     }
     
-    @Override
-    public void execute(HttpRequest request, HttpResponse response)
+    private HypermediaVerb getVerb(HttpRequest request)
     {
-        var verb = get;
-        var page = get != null ? get.getPage() : null;
-        
-        var parameters = getParameters(request);
-        var path = request.getRequestURI();
         var method = request.getMethod().toUpperCase();
         
         switch(method)
         {
             case "GET":
-                verb = get;
-                break;
+                return get;
                 
             case "POST":
-                verb = post;
-                break;
+                return post;
                 
             case "PUT":
-                verb = put;
-                break;
+                return put;
                 
             case "DELETE":
-                verb = delete;
-                break;
+                return delete;
                 
             default:
-                throw new ConvirganceException("Unrecognized method " + request.getMethod());
+                return null;
         }
+    }
+    
+    private void handleRedirect(HypermediaVerb verb, JSONObject parameters, HttpRequest request, HttpResponse response)
+    {
+        var path = constructPath(verb.getRedirect(), parameters);
+
+        if(!path.startsWith("/")) path = "/" + path;
+
+        path = request.getContextPath() + path;
+
+        if(request.getQueryString() != null) path += "?" + request.getQueryString();
+
+        response.setHeader("Location", path);
+        response.setStatus(303);
+    }
+    
+    private void handleRequest(HypermediaVerb verb, HttpRequest request, HttpResponse response)
+    {
+        JSONObject parameters = getParameters(request);
         
         if(verb.getService() != null) callService(request, verb, parameters);
-        if(verb.getPage() != null) page = verb.getPage();
         
-        if(verb.getRedirect() != null)
-        {
-            path = constructPath(verb.getRedirect(), parameters);
-
-            if(!path.startsWith("/")) path = "/" + path;
-
-            path = request.getContextPath() + path;
-            
-            if(request.getQueryString() != null) path += "?" + request.getQueryString();
-            
-            response.setHeader("Location", path);
-            response.setStatus(303);
-            return;
-        }
+        if(verb.getRedirect() != null) handleRedirect(verb, parameters, request, response);
+        else if(verb.getPage() != null) request.forward(verb.getPage(), parameters, response);
+        else response.sendError(503, "Service is not configured with a page or redirect for " + request.getMethod().toUpperCase() + " request");
+    }
+    
+    @Override
+    public void execute(HttpRequest request, HttpResponse response)
+    {
+        HypermediaVerb verb = getVerb(request);
         
-        request.forward(page, parameters, response);
+        if(verb == null) response.sendError(404, "Not Found");
+        else handleRequest(verb, request, response);
     }
 }
