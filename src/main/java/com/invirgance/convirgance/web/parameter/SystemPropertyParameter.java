@@ -34,11 +34,9 @@ import com.invirgance.convirgance.wiring.annotation.Wiring;
  * @author jbanes
  */
 @Wiring
-public class SystemPropertyParameter implements Parameter
+public class SystemPropertyParameter extends SingleValueParameter
 {
     private String property;
-    private String name;
-    private String defaultValue;
 
     /**
      * Key to retrieve from system properties
@@ -57,7 +55,7 @@ public class SystemPropertyParameter implements Parameter
      */
     public void setProperty(String property)
     {
-        if(this.name == null) this.name = property;
+        if(this.getName() == null) this.setName(property);
         
         this.property = property;
     }
@@ -70,7 +68,7 @@ public class SystemPropertyParameter implements Parameter
     @Override
     public String getName()
     {
-        return this.name;
+        return super.getName();
     }
 
     /**
@@ -79,41 +77,17 @@ public class SystemPropertyParameter implements Parameter
      * 
      * @param name name of the parameter
      */
+    @Override
     public void setName(String name)
     {
         if(property == null) property = name;
         
-        this.name = name;
-    }
-
-    /**
-     * The value to return if the property is not found
-     * 
-     * @return default value to return
-     */
-    public String getDefaultValue()
-    {
-        return defaultValue;
-    }
-
-    /**
-     * Set the value to return if the property is not found
-     * 
-     * @param defaultValue default value to return
-     */
-    public void setDefaultValue(String defaultValue)
-    {
-        this.defaultValue = defaultValue;
+        super.setName(name);
     }
     
     @Override
-    public Object getValue(HttpRequest request)
+    protected Object getNonDefaultValue(HttpRequest request)
     {
-        String value = System.getProperty(this.property);
-        
-        if(value == null) return defaultValue;
-        
-        return value;
+        return System.getProperty(this.property);
     }
-    
 }
