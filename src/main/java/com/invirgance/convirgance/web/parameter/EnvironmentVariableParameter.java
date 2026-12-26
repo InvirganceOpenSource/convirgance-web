@@ -35,11 +35,9 @@ import com.invirgance.convirgance.wiring.annotation.Wiring;
  * @author jbanes
  */
 @Wiring
-public class EnvironmentVariableParameter implements Parameter
+public class EnvironmentVariableParameter extends SingleValueParameter
 {
     private String property;
-    private String name;
-    private String defaultValue;
 
     /**
      * Key to retrieve from environment variables
@@ -58,7 +56,7 @@ public class EnvironmentVariableParameter implements Parameter
      */
     public void setProperty(String property)
     {
-        if(this.name == null) this.name = property;
+        if(super.getName() == null) super.setName(property);
         
         this.property = property;
     }
@@ -71,7 +69,7 @@ public class EnvironmentVariableParameter implements Parameter
     @Override
     public String getName()
     {
-        return name;
+        return super.getName();
     }
 
     /**
@@ -84,36 +82,12 @@ public class EnvironmentVariableParameter implements Parameter
     {
         if(property == null) property = name;
         
-        this.name = name;
-    }
-
-    /**
-     * The value to return if the environment variable is not found
-     * 
-     * @return default value to return
-     */
-    public String getDefaultValue()
-    {
-        return defaultValue;
-    }
-
-    /**
-     * Set the value to return if the environment variable is not found
-     * 
-     * @param defaultValue default value to return
-     */
-    public void setDefaultValue(String defaultValue)
-    {
-        this.defaultValue = defaultValue;
+        super.setName(name);
     }
 
     @Override
-    public Object getValue(HttpRequest request)
+    protected Object getNonDefaultValue(HttpRequest request)
     {
-        String value = System.getenv(this.property);
-        
-        if(value == null) return defaultValue;
-        
-        return value;
+        return System.getenv(this.property);
     }
 }

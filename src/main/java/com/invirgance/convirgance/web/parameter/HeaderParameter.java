@@ -34,12 +34,10 @@ import com.invirgance.convirgance.wiring.annotation.Wiring;
  * @author jbanes
  */
 @Wiring
-public class HeaderParameter implements Parameter
+public class HeaderParameter extends SingleValueParameter
 {
-    private String name;
     private String headerName;
-    private String defaultValue;
-
+    
     /**
      * Name of the parameter. Defaults to <code>headerName</code> if not set.
      * 
@@ -48,7 +46,7 @@ public class HeaderParameter implements Parameter
     @Override
     public String getName()
     {
-        if(name != null) return name;
+        if(super.getName() != null) return super.getName();
         
         return headerName;
     }
@@ -59,9 +57,10 @@ public class HeaderParameter implements Parameter
      * 
      * @param name name of the parameter
      */
+    @Override
     public void setName(String name)
     {
-        this.name = name;
+        super.setName(name);
         
         // Fallback to name if the user doesn't set the header name
         if(this.headerName == null) this.headerName = name;
@@ -87,34 +86,9 @@ public class HeaderParameter implements Parameter
         this.headerName = headerName;
     }
 
-    /**
-     * The value to return if the header is not found
-     * 
-     * @return default value to return
-     */
-    public String getDefaultValue()
-    {
-        return defaultValue;
-    }
-
-    /**
-     * Set the value to return if the header is not found
-     * 
-     * @param defaultValue default value to return
-     */
-    public void setDefaultValue(String defaultValue)
-    {
-        this.defaultValue = defaultValue;
-    }
-
     @Override
-    public Object getValue(HttpRequest request)
+    protected Object getNonDefaultValue(HttpRequest request)
     {
-        String value = request.getHeader(this.headerName);
-        
-        if(value == null) return defaultValue;
-        
-        return value;
+        return request.getHeader(this.headerName);
     }
-    
 }

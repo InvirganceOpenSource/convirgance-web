@@ -40,11 +40,9 @@ import com.invirgance.convirgance.wiring.annotation.Wiring;
  * @author jbanes
  */
 @Wiring
-public class RequestParameter implements Parameter
+public class RequestParameter extends SingleValueParameter
 {
-    private String name;
-    private String requestName;
-    private String defaultValue;
+    private String parameterName;
     
     /**
      * Gets the name of this parameter.
@@ -55,9 +53,9 @@ public class RequestParameter implements Parameter
     @Override
     public String getName()
     {
-        if(name != null) return name;
+        if(super.getName() != null) return super.getName();
         
-        return requestName;
+        return parameterName;
     }
     
     /**
@@ -65,12 +63,13 @@ public class RequestParameter implements Parameter
      * 
      * @param name The name.
      */
+    @Override
     public void setName(String name)
     {
-        this.name = name;
+        super.setName(name);
         
         // Fallback to name if the user doesn't set the UrlParameterName
-        if(this.requestName == null) this.requestName = name;
+        if(this.parameterName == null) this.parameterName = name;
     }
     
     /**
@@ -80,7 +79,7 @@ public class RequestParameter implements Parameter
      */
     public String getUrlParameterName()
     {
-        return requestName;
+        return parameterName;
     }
 
     /**
@@ -90,43 +89,13 @@ public class RequestParameter implements Parameter
      */
     public void setUrlParameterName(String urlParamName)
     {
-        this.requestName = urlParamName;
+        this.parameterName = urlParamName;
     }
 
-    /**
-     * Returns the fallback value if the parameter has none.
-     * 
-     * @return The default.
-     */
-    public String getDefaultValue()
-    {
-        return defaultValue;
-    }
-
-    /**
-     * Sets the fallback value when the parameter is null.
-     * 
-     * @param defaultValue The fallback value.
-     */
-    public void setDefaultValue(String defaultValue)
-    {
-        this.defaultValue = defaultValue;
-    }
-
-    /**
-     * Gets the value of a {@link HttpRequest} parameter.
-     * 
-     * @param request The request.
-     * @return The value of the parameter or default.
-     */
     @Override
-    public Object getValue(HttpRequest request)
+    protected Object getNonDefaultValue(HttpRequest request)
     {
-        String value = request.getParameter(requestName);
-        
-        if(value == null) return defaultValue;
-        
-        return value;
+        return request.getParameter(parameterName);
     }
     
 }

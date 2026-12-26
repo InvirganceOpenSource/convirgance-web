@@ -32,11 +32,9 @@ import com.invirgance.convirgance.wiring.annotation.Wiring;
  * @author jbanes
  */
 @Wiring
-public class SessionParameter implements Parameter
+public class SessionParameter extends SingleValueParameter
 {
-    private String name;
     private String sessionKey;
-    private String defaultValue;
 
     /**
      * The name of the parameter or the session key if name has not been set
@@ -46,7 +44,7 @@ public class SessionParameter implements Parameter
     @Override
     public String getName()
     {
-        if(name != null) return name;
+        if(super.getName() != null) return super.getName();
         
         return sessionKey;
     }
@@ -56,9 +54,10 @@ public class SessionParameter implements Parameter
      * 
      * @param name name of the parameter
      */
+    @Override
     public void setName(String name)
     {
-        this.name = name;
+        super.setName(name);
         
         // Fallback to name if the user doesn't set the SessionKey
         if(this.sessionKey == null) this.sessionKey = name;
@@ -83,35 +82,11 @@ public class SessionParameter implements Parameter
     {
         this.sessionKey = key;
     }
-
-    /**
-     * Set the value to return if the session value is null
-     * 
-     * @return default value to return
-     */
-    public String getDefaultValue()
-    {
-        return defaultValue;
-    }
-
-    /**
-     * Set the value to return if the session value is null
-     * 
-     * @param defaultValue default value to return
-     */
-    public void setDefaultValue(String defaultValue)
-    {
-        this.defaultValue = defaultValue;
-    }
-
+    
     @Override
-    public Object getValue(HttpRequest request)
+    protected Object getNonDefaultValue(HttpRequest request)
     {
-        Object result = request.getSession().getAttribute(sessionKey);
-        
-        if(result == null) return defaultValue;
-        
-        return result;
+        return request.getSession().getAttribute(sessionKey);
     }
     
 }
