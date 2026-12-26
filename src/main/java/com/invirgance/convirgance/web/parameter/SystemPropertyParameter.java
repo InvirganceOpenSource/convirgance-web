@@ -87,7 +87,7 @@ public class SystemPropertyParameter implements Parameter
     }
 
     /**
-     * The value to return if the header is not found
+     * The value to return if the property is not found
      * 
      * @return default value to return
      */
@@ -97,7 +97,7 @@ public class SystemPropertyParameter implements Parameter
     }
 
     /**
-     * Set the value to return if the header is not found
+     * Set the value to return if the property is not found
      * 
      * @param defaultValue default value to return
      */
