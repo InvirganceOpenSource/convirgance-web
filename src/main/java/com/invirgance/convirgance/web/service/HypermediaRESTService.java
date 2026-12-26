@@ -64,9 +64,8 @@ import java.util.List;
  * @author jbanes
  */
 @Wiring
-public class HypermediaRESTService implements Service
+public class HypermediaRESTService extends ParameterizedService
 {
-    private List<Parameter> parameters;
     private HypermediaVerb get;
     private HypermediaVerb post;
     private HypermediaVerb put;
@@ -78,29 +77,6 @@ public class HypermediaRESTService implements Service
      */
     public HypermediaRESTService()
     {
-    }
-    
-    /**
-     * Gets the list of parameters extracted from each request.
-     *
-     * @return the configured parameters, or null if none have been set
-     */
-    public List<Parameter> getParameters()
-    {
-        return parameters;
-    }
-
-    /**
-     * Sets the list of parameters to extract from each request. The extracted
-     * values are used for path placeholder substitution, for the parameters
-     * passed to forwarded pages, and are merged with any record returned by a
-     * backing service.
-     *
-     * @param parameters the parameters to extract from requests
-     */
-    public void setParameters(List<Parameter> parameters)
-    {
-        this.parameters = parameters;
     }
     
     /**
@@ -233,20 +209,6 @@ public class HypermediaRESTService implements Service
         var iterator = results.iterator();
 
         if(iterator.hasNext()) parameters.putAll(iterator.next());
-    }
-    
-    private JSONObject getParameters(HttpRequest request)
-    {
-        var parameters = new JSONObject();
-        
-        if(this.parameters == null) return parameters;
-        
-        for(var parameter : this.parameters)
-        {
-            parameters.put(parameter.getName(), parameter.getValue(request));
-        }
-        
-        return parameters;
     }
     
     private HypermediaVerb getVerb(HttpRequest request)

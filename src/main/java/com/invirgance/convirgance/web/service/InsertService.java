@@ -63,9 +63,8 @@ import java.util.List;
  * @author jbanes
  */
 @Wiring
-public class InsertService implements Service, Processable
+public class InsertService extends ParameterizedService implements Processable
 {
-    private List<Parameter> parameters;
     private Input input;
     private Origin origin;
     private List<String> injectParameters;
@@ -73,26 +72,6 @@ public class InsertService implements Service, Processable
     private Consumer consumer;
     private Output output = new JSONOutput();
     
-    
-    /**
-     * Gets the list of parameters to extract from the request.
-     *
-     * @return The parameters list
-     */
-    public List<Parameter> getParameters()
-    {
-        return parameters;
-    }
-    
-    /**
-     * Sets the list of parameters to extract from the request.
-     *
-     * @param parameters The parameters list
-     */
-    public void setParameters(List<Parameter> parameters)
-    {
-        this.parameters = parameters;
-    }
     
     /**
      * Gets the input parser for the request data.
@@ -196,21 +175,10 @@ public class InsertService implements Service, Processable
     
     public Iterable<JSONObject> process(HttpRequest request)
     {
-        
-        JSONObject params = new JSONObject();
+        JSONObject params = getParameters(request);
         Iterable<JSONObject> iterable; 
         
-        if(this.parameters == null) this.parameters = new ArrayList<>();
         if(this.transformers == null) this.transformers = new ArrayList<>();
-        
-        // Obtain the parameters for binding
-        for(Parameter parameter : this.parameters)
-        {
-            params.put(parameter.getName(), parameter.getValue(request));
-        }
-        
-        // Record the bindings to a thread local so it can be referenced deep in the heirarchy
-        ServiceState.set("parameters", params);
         
         // Get Source and Input to parse Iterable stream
         iterable = input.read(origin.getOrigin(request, params));

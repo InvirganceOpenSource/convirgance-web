@@ -51,35 +51,14 @@ import java.util.Map;
  * @author jbanes
  */
 @Wiring
-public class HypermediaService implements Service
+public class HypermediaService extends ParameterizedService
 {
     // TODO: Optional header/footer composition
-    private List<Parameter> parameters;
     private List<HypermediaVerb> verbs;
     private String page;
     private String defaultVerb;
     
     private Map<String,HypermediaVerb> lookup;
-
-    /**
-     * Gets the list of parameters to extract from the request.
-     *
-     * @return The parameters list
-     */
-    public List<Parameter> getParameters()
-    {
-        return parameters;
-    }
-
-    /**
-     * Sets the list of parameters to extract from the request.
-     *
-     * @param parameters The parameters list
-     */
-    public void setParameters(List<Parameter> parameters)
-    {
-        this.parameters = parameters;
-    }
 
     /**
      * The default JSP or Servlet path to render for GET requests. The page will
@@ -199,7 +178,7 @@ public class HypermediaService implements Service
     @Override
     public void execute(HttpRequest request, HttpResponse response)
     {
-        var parameters = new JSONObject();
+        var parameters = getParameters(request);
         var path = request.getRequestURI();
         var method = request.getMethod().toUpperCase();
 
@@ -210,14 +189,7 @@ public class HypermediaService implements Service
         Iterable<JSONObject> results;
         Iterator<JSONObject> iterator;
         
-        if(this.parameters == null) this.parameters = new ArrayList<>();
         if(this.lookup == null) this.lookup = new HashMap<>();
-        
-        // Obtain the parameters for binding
-        for(Parameter parameter : this.parameters)
-        {
-            parameters.put(parameter.getName(), parameter.getValue(request));
-        }
         
         if(!method.equals("GET"))
         {

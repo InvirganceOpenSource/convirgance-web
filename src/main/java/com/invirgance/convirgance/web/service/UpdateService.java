@@ -51,32 +51,12 @@ import javax.sql.DataSource;
  * @author jbanes
  */
 @Wiring
-public class UpdateService implements Service, Processable
+public class UpdateService extends ParameterizedService implements Processable
 {
-    private List<Parameter> parameters;
     private String jndiName;
     private List<String> statements;
     private Map<String,String> children;
 
-    /**
-     * Gets the list of parameters to extract from the request.
-     *
-     * @return The parameters list
-     */
-    public List<Parameter> getParameters()
-    {
-        return parameters;
-    }
-    
-    /**
-     * Sets the list of parameters to extract from the request.
-     *
-     * @param parameters The parameters list
-     */
-    public void setParameters(List<Parameter> parameters)
-    {
-        this.parameters = parameters;
-    }
     
     /**
      * The JNDI name used to look up the database connection.
@@ -212,29 +192,19 @@ public class UpdateService implements Service, Processable
     public Iterable<JSONObject> process(HttpRequest request)
     {
         var dbms = lookup();
-        var params = new JSONObject();
+        var parameters = getParameters(request);
         var transaction = new TransactionOperation();
         
-        if(this.parameters == null) this.parameters = new ArrayList<>();
         if(this.statements == null) this.statements = new ArrayList<>();
-        
-        // Obtain the parameters for binding
-        for(Parameter parameter : this.parameters)
-        {
-            params.put(parameter.getName(), parameter.getValue(request));
-        }
-        
-        // Record the bindings to a thread local so it can be referenced deep in the heirarchy
-        ServiceState.set("parameters", params);
         
         // Bind the parameters and build a transaction
         for(var statement : this.statements)
         {
-            transaction.add(new Query(statement, params));
+            transaction.add(new Query(statement, parameters));
         }
         
         // Descend into children
-        if(children != null) addChildTransactions(transaction, params);
+        if(children != null) addChildTransactions(transaction, parameters);
         
         // Execute the transaction
         dbms.update(transaction);

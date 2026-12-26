@@ -56,32 +56,11 @@ import java.util.List;
  * @author jbanes
  */
 @Wiring
-public class SelectService implements Service, Processable
+public class SelectService extends ParameterizedService implements Processable
 {
-    private List<Parameter> parameters;
     private Binding binding;
     private List<Transformer> transformers;
     private Output output;
-
-    /**
-     * Gets the list of parameters to extract from the request.
-     *
-     * @return The parameters list
-     */
-    public List<Parameter> getParameters()
-    {
-        return parameters;
-    }
-    
-    /**
-     * Sets the list of parameters to extract from the request.
-     *
-     * @param parameters The parameters list
-     */
-    public void setParameters(List<Parameter> parameters)
-    {
-        this.parameters = parameters;
-    }
     
     /**
      * Gets the binding that provides the data source.
@@ -162,23 +141,13 @@ public class SelectService implements Service, Processable
     @Override
     public Iterable<JSONObject> process(HttpRequest request)
     {
-        JSONObject params = new JSONObject();
+        JSONObject parameters = getParameters(request);
         Iterable<JSONObject> iterable;
         
-        if(this.parameters == null) this.parameters = new ArrayList<>();
         if(this.transformers == null) this.transformers = new ArrayList<>();
         
-        // Obtain the parameters for binding
-        for(Parameter parameter : this.parameters)
-        {
-            params.put(parameter.getName(), parameter.getValue(request));
-        }
-        
-        // Record the bindings to a thread local so it can be referenced deep in the heirarchy
-        ServiceState.set("parameters", params);
-        
         // Generate the source of information by binding the parameters
-        iterable = binding.getBinding(params);
+        iterable = binding.getBinding(parameters);
         
         // Perform tranformations on the data
         for(Transformer transformer : transformers)
