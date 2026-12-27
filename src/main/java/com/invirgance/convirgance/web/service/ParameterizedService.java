@@ -69,7 +69,7 @@ public abstract class ParameterizedService implements Service
          
         for(Parameter parameter : this.parameters)
         {
-            if(parameter instanceof MultiValueParameter) ((MultiValueParameter)parameter).getValues(parameters);
+            if(parameter instanceof MultiValueParameter) ((MultiValueParameter)parameter).getValues(request, parameters);
             else parameters.put(parameter.getName(), parameter.getValue(request));
         }
         

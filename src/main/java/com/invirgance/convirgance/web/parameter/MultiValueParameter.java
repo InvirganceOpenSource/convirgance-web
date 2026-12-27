@@ -23,6 +23,7 @@
  */
 package com.invirgance.convirgance.web.parameter;
 
+import com.invirgance.convirgance.ConvirganceException;
 import com.invirgance.convirgance.json.JSONObject;
 import com.invirgance.convirgance.web.http.HttpRequest;
 
@@ -32,17 +33,22 @@ import com.invirgance.convirgance.web.http.HttpRequest;
  */
 public interface MultiValueParameter extends Parameter
 {
-
+    @Override
+    public default String getName()
+    {
+        throw new ConvirganceException("Multi-Value parameters do not set a name");
+    }
+    
     @Override
     public default JSONObject getValue(HttpRequest request)
     {
         var value = new JSONObject();
         
-        getValues(value);
+        getValues(request, value);
         
         return value;
     }
     
-    public void getValues(JSONObject parameters);
+    public void getValues(HttpRequest request, JSONObject parameters);
     
 }
