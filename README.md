@@ -12,7 +12,7 @@ Create a Java EE / Jakarta EE project that supports Servlet 3.0 or higher. Add t
 <dependency>
     <groupId>com.invirgance</groupId>
     <artifactId>convirgance-web</artifactId>
-    <version>0.6.0</version>
+    <version>0.7.0</version>
 </dependency>
 ```
 
@@ -48,7 +48,7 @@ Then add Convirgance (JDBC) to your `pom.xml` file:
 <dependency>
     <groupId>com.invirgance</groupId>
     <artifactId>convirgance-jdbc</artifactId>
-    <version>0.3.1</version>
+    <version>0.4.0</version>
 </dependency>
 ```
 
@@ -60,6 +60,7 @@ jdbc.database.username=sa
 jdbc.database.password=
 jdbc.database.url=jdbc:h2:mem:clinic;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=false
 jdbc.database.jndi=jdbc/petclinic
+jdbc.database.pool=true
 jdbc.init.sql.schema=/sql/init/schema.sql
 jdbc.init.sql.data=/sql/init/data.sql
 ```
