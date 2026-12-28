@@ -28,14 +28,14 @@ import com.invirgance.convirgance.wiring.annotation.Wiring;
  * Parameter implementation that provides a fixed, predefined value.
  * StaticParameter supplies a constant value that doesn't depend on the HTTP request.
  * This is useful for providing configuration values, default settings, or context
- * information that should be available to services and transformers.
- * 
- * <pre>
+ * information that should be available to services and transformers.<br>
+ * <br>
  * Use this parameter type when you need to:
- * - Include configuration constants in service processing
- * - Add metadata that isn't part of the request
- * - Provide environment or context information to services
- * </pre>
+ * <ul>
+ * <li>Include configuration constants in service processing</li>
+ * <li>Add metadata that isn't part of the request</li>
+ * <li>Provide environment or context information to services</li>
+ * </ul>
  * 
  * @author jbanes
  */

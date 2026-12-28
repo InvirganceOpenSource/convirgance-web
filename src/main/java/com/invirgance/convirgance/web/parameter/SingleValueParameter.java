@@ -26,7 +26,10 @@ package com.invirgance.convirgance.web.parameter;
 import com.invirgance.convirgance.web.http.HttpRequest;
 
 /**
- *
+ * An optional base class to use for single value parameters. Adds a setter for
+ * <code>name</code> and automatic handling of <code>defaultValue</code>.  
+ * Extending classes only need to implement the core value extraction.
+ * 
  * @author jbanes
  */
 public abstract class SingleValueParameter implements Parameter
@@ -40,6 +43,11 @@ public abstract class SingleValueParameter implements Parameter
         return name;
     }
 
+    /**
+     * Sets the name of this parameter.
+     * 
+     * @param name the name of this parameter
+     */
     public void setName(String name)
     {
         this.name = name;
@@ -65,6 +73,15 @@ public abstract class SingleValueParameter implements Parameter
         this.defaultValue = defaultValue;
     }
     
+    /**
+     * Extending classes should implement this instead of 
+     * {@link #getValue(HttpRequest)}. There is no need to implement the
+     * <code>defaultValue</code> logic as it will be handled automatically by 
+     * <code>getValue()</code>
+     * 
+     * @param request The HTTP request to extract values from
+     * @return The extracted value
+     */
     protected abstract Object getNonDefaultValue(HttpRequest request);
 
     @Override

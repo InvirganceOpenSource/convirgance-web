@@ -27,7 +27,7 @@ import com.invirgance.convirgance.web.http.HttpRequest;
 import com.invirgance.convirgance.wiring.annotation.Wiring;
 
 /**
- * Obtains the value of the named cookie
+ * Retrieves the value of a named HTTP cookie
  * 
  * @author jbanes
  */
