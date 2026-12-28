@@ -42,15 +42,15 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Wrapper for HTTP servlet request objects.
- * 
- * <pre>
+ * Wrapper for HTTP servlet request objects.<br>
+ * <br>
  * Provides access to common HTTP request elements:
- * - Request parameters and headers
- * - Request path information
- * - Client and server information
- * - Request body content
- * </pre>
+ * <ul>
+ * <li>Request parameters and headers</li>
+ * <li>Request path information</li>
+ * <li>Client and server information</li>
+ * <li>Request body content</li>
+ * </ul>
  * 
  * @author jbanes
  */
@@ -132,6 +132,22 @@ public class HttpRequest
         return (String)execRequestMethod("getContextPath");
     }
     
+    /**
+     * Returns an array of cookies sent by the browser. Each cookie has the 
+     * following attributes:
+     * <ul>
+     * <li><b>name</b></li>
+     * <li><b>value</b></li>
+     * <li><b>comment</b></li>
+     * <li><b>domain</b></li>
+     * <li><b>max_age</b></li>
+     * <li><b>secure</b></li>
+     * <li><b>version</b></li>
+     * <li><b>http_only</b></li>
+     * </ul>
+     * 
+     * @return array of cookies sent by the browser
+     */
     public JSONArray<JSONObject> getCookies()
     {
         var cookies = (Object[])execRequestMethod("getCookies");
