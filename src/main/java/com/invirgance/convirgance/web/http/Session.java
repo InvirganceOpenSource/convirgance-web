@@ -24,6 +24,7 @@
 package com.invirgance.convirgance.web.http;
 
 import com.invirgance.convirgance.ConvirganceException;
+import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.Enumeration;
 
@@ -45,14 +46,30 @@ public class Session
     {
         Class clazz = session.getClass();
         Class[] types = new Class[parameters.length];
+        Method method;
         
         for(int i=0; i<parameters.length; i++) types[i] = parameters[i].getClass();
         
         try
         {
-            return clazz.getMethod(methodName, types).invoke(session, parameters);
+            
+            method = clazz.getMethod(methodName, types);
+            
+            method.setAccessible(true);
+            
+            return method.invoke(session, parameters);
         }
         catch(Exception e) { throw new ConvirganceException(e); }
+    }
+    
+    /**
+     * Returns a string containing the unique identifier assigned to this session. The identifier is assigned by the servlet container and is implementation dependent.
+     * 
+     * @return a string specifying the identifier assigned to this session
+     */
+    public String getId()
+    {
+        return (String)execSessionMethod("getId");
     }
     
     /**
@@ -100,5 +117,24 @@ public class Session
         Enumeration<String> enumeration = (Enumeration<String>)execSessionMethod("getAttributeNames");
         
         return Collections.list(enumeration);
+    }
+    
+    /**
+     * Invalidates this session then unbinds any objects bound to it.
+     */
+    public void invalidate()
+    {
+        execSessionMethod("invalidate");
+    }
+    
+    /**
+     * Returns the time when this session was created, measured in milliseconds since midnight January 1, 1970 GMT.
+     * 
+     * @return a long specifying when this session was created, expressed in milliseconds since 1/1/1970 GMT
+     * @throws IllegalStateException if this method is called on an invalidated session
+     */
+    public long getCreationTime()
+    {
+        return (long)execSessionMethod("getCreationTime");
     }
 }
